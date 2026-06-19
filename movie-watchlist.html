@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#131015">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23131015'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%23d9a84e' stroke-width='3'/%3E%3Ctext x='50' y='67' font-size='52' text-anchor='middle'%3E🎬%3C/text%3E%3C/svg%3E">
+<title>فیلم و سریال‌های من</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #131015;
+    --bg-soft: #1a1620;
+    --surface: #1f1a25;
+    --surface-2: #261f2d;
+    --line: rgba(255,255,255,0.08);
+    --text: #f3ede6;
+    --text-dim: #b8aebb;
+    --crimson: #c4123a;
+    --crimson-dim: #8a0e29;
+    --gold: #d9a84e;
+    --gold-soft: rgba(217,168,78,0.18);
+    --radius: 16px;
+    font-size: 16px;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: radial-gradient(circle at 20% -10%, #2a1620 0%, var(--bg) 45%) fixed;
+    color: var(--text);
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    min-height: 100vh;
+    padding: 28px 18px 60px;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  .app{ max-width: 1000px; margin: 0 auto; }
+
+  header{ text-align:center; margin-bottom: 26px; position:relative; }
+  header .filmstrip{
+    display:flex; justify-content:center; gap:6px; margin-bottom:10px; opacity:0.55;
+  }
+  header .filmstrip span{
+    width:10px; height:14px; border:2px solid var(--gold); border-radius:2px;
+  }
+  h1{
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin: 0 0 6px;
+    letter-spacing: -0.5px;
+  }
+  h1 .accent{ color: var(--crimson); }
+  header p{
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    margin: 0;
+  }
+  /* key banner */
+  .hidden{ display:none !important; }
+
+  /* search */
+  .search-wrap{ position:relative; margin-bottom: 30px; }
+  #searchInput{
+    width:100%;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+    padding: 15px 22px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color .15s;
+  }
+  #searchInput:focus{ outline:none; border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold-soft); }
+  #searchInput::placeholder{ color: var(--text-dim); }
+
+  .suggestions{
+    position:absolute; top: calc(100% + 8px); right:0; left:0;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .sugg-item{
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+  }
+  .sugg-item:last-child{ border-bottom:none; }
+  .sugg-item:hover{ background: rgba(217,168,78,0.08); }
+  .sugg-item img{
+    width: 36px; height: 52px; object-fit: cover; border-radius: 4px; background: var(--bg-soft); flex-shrink:0;
+  }
+  .sugg-title{ font-weight:600; font-size:0.92rem; }
+  .sugg-meta{ color: var(--text-dim); font-size:0.78rem; }
+  .sugg-empty, .sugg-loading{ padding: 16px; text-align:center; color: var(--text-dim); font-size:0.88rem; }
+
+  /* sections */
+  section{ margin-bottom: 36px; }
+  .section-head{
+    display:flex; align-items:baseline; gap:10px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .section-head h2{ font-size: 1.05rem; font-weight:700; margin:0; }
+  .section-head .count{
+    font-family:'JetBrains Mono', monospace; color: var(--gold); font-size:0.85rem;
+  }
+  .empty-state{
+    color: var(--text-dim); font-size:0.88rem; padding: 22px;
+    border: 1px dashed var(--line); border-radius: var(--radius); text-align:center;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 18px;
+  }
+
+  /* ticket card */
+  .card{
+    background: var(--surface);
+    border-radius: var(--radius);
+    position: relative;
+    animation: pop .25s ease-out;
+  }
+  @keyframes pop{ from{ opacity:0; transform: scale(.92); } to{ opacity:1; transform: scale(1); } }
+
+  .poster-wrap{
+    position: relative;
+    border-radius: var(--radius) var(--radius) 0 0;
+    overflow: hidden;
+    aspect-ratio: 2/3;
+    background: linear-gradient(145deg, var(--surface-2), var(--bg-soft));
+  }
+  .poster-wrap img{ width:100%; height:100%; object-fit: cover; display:block; }
+  .poster-fallback{
+    width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    font-size:2rem; color: var(--line);
+  }
+  .badge{
+    position:absolute; top:8px; right:8px;
+    background: rgba(20,16,22,0.75);
+    border: 1px solid var(--gold-soft);
+    color: var(--gold);
+    font-size:0.66rem; font-weight:700;
+    padding: 3px 9px; border-radius: 20px;
+    backdrop-filter: blur(2px);
+  }
+  .remove-btn{
+    position:absolute; top:8px; left:8px;
+    width:24px; height:24px; border-radius:50%;
+    background: rgba(20,16,22,0.75); color: var(--text-dim);
+    border: 1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:0.85rem; line-height:1;
+  }
+  .remove-btn:hover{ background: var(--crimson); color:#fff; border-color: var(--crimson); }
+
+  .watch-toggle{
+    position:absolute; bottom:-16px; left:50%; transform: translateX(-50%);
+    width:34px; height:34px; border-radius:50%;
+    background: var(--surface);
+    border: 2.5px solid var(--bg);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:1rem;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    transition: background .15s, color .15s, transform .15s;
+    color: var(--text-dim);
+  }
+  .watch-toggle:hover{ transform: translateX(-50%) scale(1.08); }
+  .watch-toggle.checked{
+    background: var(--gold); color: #20160a; border-color: var(--gold);
+  }
+
+  /* perforation divider */
+  .perforation{
+    position: relative;
+    height: 0;
+  }
+  .perforation::before, .perforation::after{
+    content:''; position:absolute; top:-7px; width:14px; height:14px; border-radius:50%;
+    background: var(--bg);
+  }
+  .perforation::before{ right:-7px; }
+  .perforation::after{ left:-7px; }
+
+  .card-info{
+    padding: 16px 12px 14px;
+    text-align:center;
+  }
+  .card-title{
+    font-size: 0.88rem; font-weight: 700;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    margin-bottom: 4px;
+  }
+  .card-meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: var(--text-dim);
+  }
+  .card-stats{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    margin-top: 6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+  }
+  .card-stats .rating{ color: var(--gold); }
+  .card-stats .dot{ color: var(--line); }
+  .card-genre{
+    margin-top: 5px;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .sugg-loading.adding{ color: var(--gold); }
+
+  footer{
+    text-align:center; color: var(--text-dim); font-size:0.78rem; margin-top: 40px;
+  }
+  footer button{
+    background:none; border:none; color: var(--text-dim); text-decoration:underline;
+    cursor:pointer; font-family:inherit; font-size:0.78rem;
+  }
+
+  @media (max-width:480px){
+    h1{ font-size:1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="filmstrip"><span></span><span></span><span></span><span></span><span></span></div>
+    <h1>فیلم و سریال‌های <span class="accent">من</span></h1>
+    <p>اسمش رو بنویس، از IMDb پیشنهاد می‌گیری، با یه تیک ببینش</p>
+  </header>
+
+  <div class="search-wrap">
+    <input id="searchInput" type="text" placeholder="مثلاً: Interstellar یا Breaking Bad" autocomplete="off">
+    <div id="suggestions" class="suggestions hidden"></div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <h2>می‌خوام ببینم</h2>
+      <span class="count mono" id="countToWatch">0</span>
+    </div>
+    <div id="toWatchGrid" class="grid"></div>
+    <div id="toWatchEmpty" class="empty-state hidden">هنوز چیزی اضافه نکردی — از بالا جستجو کن 🎬</div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>دیدم</h2>
+      <span class="count mono" id="countWatched">0</span>
+    </div>
+    <div id="watchedGrid" class="grid"></div>
+    <div id="watchedEmpty" class="empty-state hidden">هنوز چیزی رو تیک نزدی</div>
+  </section>
+
+  <footer>
+    داده‌ها فقط توی همین مرورگرت ذخیره می‌شن · <button id="resetBtn">پاک کردن همه چی</button>
+  </footer>
+
+</div>
+
+<script>
+const ITEMS_KEY = 'movie-watchlist-items';
+const OMDB_API_KEY = '32a3bcfa';
+
+let items = [];
+let apiKey = OMDB_API_KEY;
+let debounceTimer = null;
+
+const els = {
+  searchInput: document.getElementById('searchInput'),
+  suggestions: document.getElementById('suggestions'),
+  toWatchGrid: document.getElementById('toWatchGrid'),
+  watchedGrid: document.getElementById('watchedGrid'),
+  toWatchEmpty: document.getElementById('toWatchEmpty'),
+  watchedEmpty: document.getElementById('watchedEmpty'),
+  countToWatch: document.getElementById('countToWatch'),
+  countWatched: document.getElementById('countWatched'),
+  resetBtn: document.getElementById('resetBtn'),
+};
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+async function safeGet(key){
+  if(typeof window.storage !== 'undefined' && window.storage){
+    try{
+      const res = await window.storage.get(key);
+      return res ? res.value : null;
+    }catch(e){ return null; }
+  }
+  try{ return localStorage.getItem(key); }catch(e){ return null; }
+}
+async function safeSet(key, value){
+  if(typeof window.storage !== 'undefined' && window.storage){
+    try{ await window.storage.set(key, value, false); return; }
+    catch(e){ console.error('storage set failed', e); return; }
+  }
+  try{ localStorage.setItem(key, value); }catch(e){ console.error('localStorage set failed', e); }
+}
+async function safeDelete(key){
+  if(typeof window.storage !== 'undefined' && window.storage){
+    try{ await window.storage.delete(key, false); }catch(e){ /* ignore */ }
+    return;
+  }
+  try{ localStorage.removeItem(key); }catch(e){ /* ignore */ }
+}
+
+async function init(){
+  const raw = await safeGet(ITEMS_KEY);
+  try{ items = raw ? JSON.parse(raw) : []; } catch(e){ items = []; }
+  renderLists();
+}
+
+els.searchInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  const q = els.searchInput.value.trim();
+  if(!q){ hideSuggestions(); return; }
+  debounceTimer = setTimeout(() => doSearch(q), 400);
+});
+
+document.addEventListener('click', (e) => {
+  if(!els.suggestions.contains(e.target) && e.target !== els.searchInput){
+    hideSuggestions();
+  }
+});
+
+function hideSuggestions(){
+  els.suggestions.classList.add('hidden');
+  els.suggestions.innerHTML = '';
+}
+
+async function doSearch(q){
+  els.suggestions.classList.remove('hidden');
+  els.suggestions.innerHTML = '<div class="sugg-loading">در حال جستجو...</div>';
+  try{
+    const res = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(apiKey)}&s=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if(data.Response === 'False'){
+      els.suggestions.innerHTML = '<div class="sugg-empty">چیزی پیدا نشد 🤷‍♂️</div>';
+      return;
+    }
+    renderSuggestions(data.Search || []);
+  }catch(e){
+    els.suggestions.innerHTML = '<div class="sugg-empty">مشکل در اتصال به OMDb</div>';
+  }
+}
+
+function renderSuggestions(results){
+  if(!results.length){
+    els.suggestions.innerHTML = '<div class="sugg-empty">چیزی پیدا نشد 🤷‍♂️</div>';
+    return;
+  }
+  els.suggestions.innerHTML = results.slice(0, 8).map(r => {
+    const poster = (r.Poster && r.Poster !== 'N/A') ? r.Poster : '';
+    const typeLabel = r.Type === 'series' ? 'سریال' : r.Type === 'movie' ? 'فیلم' : r.Type || '';
+    return `<div class="sugg-item" data-id="${escapeHtml(r.imdbID)}">
+      ${poster ? `<img src="${escapeHtml(poster)}" alt="">` : `<div class="poster-fallback" style="width:36px;height:52px;border-radius:4px;">🎬</div>`}
+      <div>
+        <div class="sugg-title">${escapeHtml(r.Title)}</div>
+        <div class="sugg-meta">${escapeHtml(r.Year)} · ${escapeHtml(typeLabel)}</div>
+      </div>
+    </div>`;
+  }).join('') + (results.length > 8 ? `<div class="sugg-empty">${results.length - 8} نتیجه دیگه هم هست، اسم رو دقیق‌تر بنویس</div>` : '');
+
+  els.suggestions.querySelectorAll('.sugg-item').forEach((node, i) => {
+    node.addEventListener('click', () => addItem(results[i]));
+  });
+}
+
+const GENRE_FA = {
+  'Action':'اکشن','Adventure':'ماجراجویی','Comedy':'کمدی','Drama':'درام','Horror':'ترسناک',
+  'Sci-Fi':'علمی-تخیلی','Romance':'عاشقانه','Animation':'انیمیشن','Documentary':'مستند',
+  'Crime':'جنایی','Fantasy':'فانتزی','Thriller':'تریلر','Mystery':'معمایی','Family':'خانوادگی',
+  'Music':'موزیکال','Musical':'موزیکال','War':'جنگی','Western':'وسترن','Biography':'بیوگرافی',
+  'History':'تاریخی','Sport':'ورزشی'
+};
+function translateGenre(genreStr){
+  if(!genreStr) return '';
+  return genreStr.split(',').map(g => g.trim()).map(g => GENRE_FA[g] || g).join('، ');
+}
+function shortRuntime(rt){
+  if(!rt || rt === 'N/A') return '';
+  const num = parseInt(rt, 10);
+  return isNaN(num) ? '' : `${num} دقیقه`;
+}
+
+async function addItem(result){
+  if(items.some(i => i.imdbID === result.imdbID)){
+    hideSuggestions();
+    els.searchInput.value = '';
+    return;
+  }
+  hideSuggestions();
+  els.searchInput.value = '';
+
+  const baseItem = {
+    imdbID: result.imdbID,
+    title: result.Title,
+    year: result.Year,
+    type: result.Type,
+    poster: (result.Poster && result.Poster !== 'N/A') ? result.Poster : null,
+    watched: false,
+    rating: null,
+    genre: null,
+    runtime: null,
+  };
+
+  try{
+    const res = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(apiKey)}&i=${encodeURIComponent(result.imdbID)}`);
+    const data = await res.json();
+    if(data.Response !== 'False'){
+      baseItem.rating = (data.imdbRating && data.imdbRating !== 'N/A') ? data.imdbRating : null;
+      baseItem.genre = (data.Genre && data.Genre !== 'N/A') ? data.Genre : null;
+      baseItem.runtime = (data.Runtime && data.Runtime !== 'N/A') ? data.Runtime : null;
+    }
+  }catch(e){ /* fall back to basic item below */ }
+
+  items.unshift(baseItem);
+  safeSet(ITEMS_KEY, JSON.stringify(items));
+  renderLists();
+}
+
+function toggleWatched(id){
+  const item = items.find(i => i.imdbID === id);
+  if(item){
+    item.watched = !item.watched;
+    safeSet(ITEMS_KEY, JSON.stringify(items));
+    renderLists();
+  }
+}
+
+function removeItem(id){
+  items = items.filter(i => i.imdbID !== id);
+  safeSet(ITEMS_KEY, JSON.stringify(items));
+  renderLists();
+}
+
+function cardHTML(item){
+  const typeLabel = item.type === 'series' ? 'سریال' : 'فیلم';
+  const statsParts = [];
+  if(item.rating) statsParts.push(`<span class="rating">⭐ ${escapeHtml(item.rating)}</span>`);
+  if(item.runtime) statsParts.push(`<span>${escapeHtml(shortRuntime(item.runtime))}</span>`);
+  const statsHTML = statsParts.length
+    ? `<div class="card-stats">${statsParts.join('<span class="dot">·</span>')}</div>`
+    : '';
+  const genreHTML = item.genre ? `<div class="card-genre">${escapeHtml(translateGenre(item.genre))}</div>` : '';
+
+  return `<div class="card" data-id="${escapeHtml(item.imdbID)}">
+    <div class="poster-wrap">
+      ${item.poster ? `<img src="${escapeHtml(item.poster)}" alt="">` : `<div class="poster-fallback">🎬</div>`}
+      <span class="badge">${typeLabel}</span>
+      <span class="remove-btn" data-action="remove" title="حذف">×</span>
+    </div>
+    <div class="perforation">
+      <span class="watch-toggle ${item.watched ? 'checked' : ''}" data-action="toggle" title="دیدم">${item.watched ? '✓' : ''}</span>
+    </div>
+    <div class="card-info">
+      <div class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+      <div class="card-meta">${escapeHtml(item.year)}</div>
+      ${statsHTML}
+      ${genreHTML}
+    </div>
+  </div>`;
+}
+
+function renderLists(){
+  const toWatch = items.filter(i => !i.watched);
+  const watched = items.filter(i => i.watched);
+
+  els.toWatchGrid.innerHTML = toWatch.map(cardHTML).join('');
+  els.watchedGrid.innerHTML = watched.map(cardHTML).join('');
+
+  els.countToWatch.textContent = toWatch.length;
+  els.countWatched.textContent = watched.length;
+
+  els.toWatchEmpty.classList.toggle('hidden', toWatch.length > 0);
+  els.watchedEmpty.classList.toggle('hidden', watched.length > 0);
+
+  document.querySelectorAll('[data-action="toggle"]').forEach(node => {
+    node.addEventListener('click', (e) => {
+      const id = e.target.closest('.card').dataset.id;
+      toggleWatched(id);
+    });
+  });
+  document.querySelectorAll('[data-action="remove"]').forEach(node => {
+    node.addEventListener('click', (e) => {
+      const id = e.target.closest('.card').dataset.id;
+      removeItem(id);
+    });
+  });
+}
+
+els.resetBtn.addEventListener('click', async () => {
+  if(!confirm('همه فیلم و سریال‌های ذخیره شده پاک شن؟')) return;
+  items = [];
+  await safeDelete(ITEMS_KEY);
+  renderLists();
+});
+
+init();
+</script>
+</body>
+</html>
